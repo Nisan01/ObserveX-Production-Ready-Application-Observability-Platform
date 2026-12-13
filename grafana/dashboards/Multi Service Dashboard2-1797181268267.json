@@ -5,8 +5,8 @@
     "name": "adhmvwsq",
     "namespace": "default",
     "uid": "036ca3a0-e305-4d30-8524-4f5b487c361b",
-    "resourceVersion": "1797164871289989",
-    "generation": 63,
+    "resourceVersion": "1797173645689992",
+    "generation": 80,
     "creationTimestamp": "2026-12-13T07:25:34Z",
     "labels": {
       "grafana.app/deprecatedInternalID": "1811424001265664"
@@ -15,7 +15,7 @@
       "grafana.app/createdBy": "user:eg1hhklysrjlsf",
       "grafana.app/saved-from-ui": "Grafana v13.4.0 (e360c799ed)",
       "grafana.app/updatedBy": "user:eg1hhklysrjlsf",
-      "grafana.app/updatedTimestamp": "2026-12-13T12:27:51Z"
+      "grafana.app/updatedTimestamp": "2026-12-13T14:54:05Z"
     }
   },
   "spec": {
@@ -640,7 +640,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(rate(nginx_http_requests_total{job=\"nginx\"}[5m])) * 60",
+                        "expr": "sum(rate(nginx_http_requests_total{job=\"nginx_exporter\"}[5m])) * 60",
                         "legendFormat": "__auto",
                         "range": true
                       }
@@ -765,7 +765,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "nginx_connections_active{job=\"nginx\"}",
+                        "expr": "nginx_connections_active{job=\"nginx_exporter\"}",
                         "legendFormat": "__auto",
                         "range": true
                       }
@@ -856,7 +856,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "nginx_connections_reading{job=\"nginx\"}  ",
+                        "expr": "nginx_connections_reading{job=\"nginx_exporter\"}  ",
                         "legendFormat": "reading",
                         "range": true
                       }
@@ -877,7 +877,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "nginx_connections_writing{job=\"nginx\"}",
+                        "expr": "nginx_connections_writing{job=\"nginx_exporter\"}",
                         "instant": false,
                         "legendFormat": "writing",
                         "range": true
@@ -899,7 +899,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "nginx_connections_waiting{job=\"nginx\"}",
+                        "expr": "nginx_connections_waiting{job=\"nginx_exporter\"}",
                         "instant": false,
                         "legendFormat": "waiting",
                         "range": true
@@ -1207,11 +1207,11 @@
           }
         }
       },
-      "panel-3": {
+      "panel-21": {
         "kind": "Panel",
         "spec": {
-          "id": 3,
-          "title": "API Errors",
+          "id": 21,
+          "title": "Connection Saturation:",
           "description": "",
           "links": [],
           "data": {
@@ -1226,11 +1226,12 @@
                       "group": "prometheus",
                       "version": "v0",
                       "datasource": {
-                        "name": "cfzqayz8y97ggc"
+                        "name": "PBFA97CFB590B2093"
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "increase(app_errors_total{job=\"api\"}[1m])",
+                        "expr": "mysql_global_status_threads_connected / mysql_global_variables_max_connections",
+                        "instant": false,
                         "legendFormat": "__auto",
                         "range": true
                       }
@@ -1264,6 +1265,7 @@
               },
               "fieldConfig": {
                 "defaults": {
+                  "unit": "percentunit",
                   "thresholds": {
                     "mode": "absolute",
                     "steps": [
@@ -1278,7 +1280,7 @@
                     ]
                   },
                   "color": {
-                    "mode": "continuous-GrYlRd",
+                    "mode": "continuous-BlYlRd",
                     "seriesBy": "last"
                   },
                   "custom": {
@@ -1289,8 +1291,8 @@
                     "axisPlacement": "auto",
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
-                    "drawStyle": "bars",
-                    "fillOpacity": 70,
+                    "drawStyle": "line",
+                    "fillOpacity": 19,
                     "gradientMode": "scheme",
                     "hideFrom": {
                       "legend": false,
@@ -1298,16 +1300,16 @@
                       "viz": false
                     },
                     "insertNulls": false,
-                    "lineInterpolation": "linear",
+                    "lineInterpolation": "smooth",
                     "lineStyle": {
                       "fill": "solid"
                     },
-                    "lineWidth": 1,
+                    "lineWidth": 2,
                     "pointSize": 5,
                     "scaleDistribution": {
                       "type": "linear"
                     },
-                    "showPoints": "auto",
+                    "showPoints": "never",
                     "showValues": false,
                     "spanNulls": false,
                     "stacking": {
@@ -1325,11 +1327,11 @@
           }
         }
       },
-      "panel-4": {
+      "panel-22": {
         "kind": "Panel",
         "spec": {
-          "id": 4,
-          "title": "Response Time",
+          "id": 22,
+          "title": "Slow Queries Rate:",
           "description": "",
           "links": [],
           "data": {
@@ -1344,11 +1346,203 @@
                       "group": "prometheus",
                       "version": "v0",
                       "datasource": {
-                        "name": "cfzqayz8y97ggc"
+                        "name": "PBFA97CFB590B2093"
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "app_request_latency_seconds",
+                        "expr": "rate(mysql_global_status_slow_queries[5m])",
+                        "legendFormat": "__auto",
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.4.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "ops",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds",
+                    "seriesBy": "last"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 39,
+                    "gradientMode": "scheme",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineStyle": {
+                      "dash": [
+                        10,
+                        10
+                      ],
+                      "fill": "dash"
+                    },
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-23": {
+        "kind": "Panel",
+        "spec": {
+          "id": 23,
+          "title": "Mysql logs",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "P8E80F9AEF21F6940"
+                      },
+                      "spec": {
+                        "direction": "backward",
+                        "editorMode": "code",
+                        "expr": "{container=\"observex-mysql\"}",
+                        "instant": false,
+                        "legendFormat": "__auto",
+                        "queryType": "range",
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "logs",
+            "version": "13.4.0",
+            "spec": {
+              "options": {
+                "dedupStrategy": "none",
+                "enableInfiniteScrolling": false,
+                "enableLogDetails": true,
+                "prettifyLogMessage": true,
+                "showControls": false,
+                "showFieldSelector": false,
+                "showLevel": true,
+                "showLogAttributes": true,
+                "showTime": true,
+                "sortOrder": "Descending",
+                "timestampResolution": "ms",
+                "unwrappedColumns": false,
+                "wrapLogMessage": false
+              },
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-4": {
+        "kind": "Panel",
+        "spec": {
+          "id": 4,
+          "title": "Active Connections ",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "PBFA97CFB590B2093"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "mysql_global_status_threads_connected",
+                        "instant": false,
                         "legendFormat": "__auto",
                         "range": true
                       }
@@ -1396,7 +1590,8 @@
                     ]
                   },
                   "color": {
-                    "mode": "palette-classic"
+                    "mode": "thresholds",
+                    "seriesBy": "last"
                   },
                   "custom": {
                     "axisBorderShow": false,
@@ -1407,8 +1602,8 @@
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
                     "drawStyle": "line",
-                    "fillOpacity": 0,
-                    "gradientMode": "none",
+                    "fillOpacity": 39,
+                    "gradientMode": "scheme",
                     "hideFrom": {
                       "legend": false,
                       "tooltip": false,
@@ -1416,12 +1611,19 @@
                     },
                     "insertNulls": false,
                     "lineInterpolation": "linear",
+                    "lineStyle": {
+                      "dash": [
+                        10,
+                        10
+                      ],
+                      "fill": "dash"
+                    },
                     "lineWidth": 1,
                     "pointSize": 5,
                     "scaleDistribution": {
                       "type": "linear"
                     },
-                    "showPoints": "auto",
+                    "showPoints": "never",
                     "showValues": false,
                     "spanNulls": false,
                     "stacking": {
@@ -1585,6 +1787,8 @@
               },
               "fieldConfig": {
                 "defaults": {
+                  "min": 0,
+                  "max": 1,
                   "thresholds": {
                     "mode": "percentage",
                     "steps": [
@@ -1594,7 +1798,7 @@
                       },
                       {
                         "value": 0,
-                        "color": "dark-red"
+                        "color": "red"
                       },
                       {
                         "value": 1,
@@ -1635,7 +1839,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)",
+                        "expr": "100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))*100 )",
                         "legendFormat": "__auto",
                         "range": true
                       }
@@ -1833,7 +2037,7 @@
             "kind": "RowsLayoutRow",
             "spec": {
               "title": "System Health and Resources",
-              "collapse": true,
+              "collapse": false,
               "layout": {
                 "kind": "RowsLayout",
                 "spec": {
@@ -1842,7 +2046,7 @@
                       "kind": "RowsLayoutRow",
                       "spec": {
                         "title": "System Helath",
-                        "collapse": true,
+                        "collapse": false,
                         "layout": {
                           "kind": "GridLayout",
                           "spec": {
@@ -2034,7 +2238,7 @@
             "kind": "RowsLayoutRow",
             "spec": {
               "title": "NGINX / Web Traffic",
-              "collapse": true,
+              "collapse": false,
               "layout": {
                 "kind": "GridLayout",
                 "spec": {
@@ -2130,6 +2334,19 @@
                           "name": "panel-20"
                         }
                       }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 23,
+                        "width": 24,
+                        "height": 7,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-23"
+                        }
+                      }
                     }
                   ]
                 }
@@ -2139,8 +2356,8 @@
           {
             "kind": "RowsLayoutRow",
             "spec": {
-              "title": "Api Service",
-              "collapse": true,
+              "title": "Database Performance",
+              "collapse": false,
               "layout": {
                 "kind": "GridLayout",
                 "spec": {
@@ -2167,7 +2384,20 @@
                         "height": 8,
                         "element": {
                           "kind": "ElementReference",
-                          "name": "panel-3"
+                          "name": "panel-21"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 8,
+                        "width": 24,
+                        "height": 8,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-22"
                         }
                       }
                     }
