@@ -27,10 +27,13 @@ schema_config:
 storage_config:
   filesystem:
     directory: /loki/chunks
+  # This Loki build ("main-ee18fc2") reads chunk storage from object_store, not the keys above
+  object_store:
+    filesystem:
+      dir: /loki/chunks
 
 compactor:
   working_directory: /loki/compactor
-  compactor_shared_store: filesystem
 
 limits_config:
   allow_structured_metadata: true

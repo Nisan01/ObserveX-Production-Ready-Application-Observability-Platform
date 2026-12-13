@@ -7,5 +7,5 @@ export const config = {
     password: process.env.DB_PASSWORD || 'observex_password',
     database: process.env.DB_NAME || 'observex',
   },
-  errorRate: parseFloat(process.env.ERROR_RATE || '0.2'),
+  errorRate: parseFloat(process.env.ERROR_RATE || '0.72'),
 };

@@ -41,7 +41,21 @@ export async function initDb() {
     )
   `);
 
-  console.log('[DB] Tables initialized');
+  // Automatically ensure the mysqld-exporter user & permissions exist
+  const exporterUser = process.env.EXPORTER_DB_USER || 'exporter';
+  const exporterPass = process.env.MYSQLD_EXPORTER_PASSWORD || 'observex_password';
+
+  await conn.query(
+    `CREATE USER IF NOT EXISTS ?@'%' IDENTIFIED BY ?`,
+    [exporterUser, exporterPass]
+  );
+  await conn.query(
+    `GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO ?@'%'`,
+    [exporterUser]
+  );
+  await conn.query(`FLUSH PRIVILEGES`);
+
+  console.log('[DB] Tables and exporter user initialized');
 }
 
 export async function query(sql, params) {

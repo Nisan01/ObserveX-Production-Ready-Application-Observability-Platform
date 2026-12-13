@@ -16,7 +16,34 @@ loki.source.docker "containers" {
   host          = "unix:///var/run/docker.sock"
   targets       = discovery.relabel.container_logs.output
   labels        = { job = "docker" }
-  forward_to    = [loki.write.local.receiver]
+  forward_to    = [loki.process.mysql.receiver]
+}
+
+// Extract MySQL error-log level (System/Warning/ERROR/Note) and error code (MY-xxxxxx)
+loki.process "mysql" {
+  forward_to = [loki.write.local.receiver]
+
+  stage.regex {
+    expression = "\\[(?P<mysql_level>System|Warning|ERROR|Note)\\] \\[(?P<mysql_code>MY-\\d+)\\]"
+  }
+  stage.labels {
+    values = { mysql_level = "" }
+  }
+  stage.structured_metadata {
+    values = { mysql_code = "" }
+  }
+
+  // nginx access log: turn the HTTP status into a log level (2xx=info/green, 4xx=warn, 5xx=error)
+  stage.regex {
+    expression = `" (?P<http_status>[1-5][0-9]{2}) [0-9-]+ "`
+  }
+  stage.template {
+    source   = "level"
+    template = `{{ if hasPrefix "2" .http_status }}info{{ else if hasPrefix "4" .http_status }}warn{{ else if hasPrefix "5" .http_status }}error{{ end }}`
+  }
+  stage.labels {
+    values = { level = "" }
+  }
 }
 
 loki.write "local" {

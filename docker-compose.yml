@@ -23,7 +23,7 @@ services:
       DB_USER: root
       DB_PASSWORD: observex_password
       DB_NAME: observex
-      ERROR_RATE: "0.2"
+      ERROR_RATE: "0.72"
     restart: unless-stopped
     depends_on:
       mysql:
@@ -32,6 +32,10 @@ services:
   mysql:
     container_name: observex-mysql
     image: mysql:8.0
+    # Error log goes to stderr -> docker logs -> Alloy -> Loki.
+    # Verbosity 3 = errors + warnings + notes (startup/shutdown, InnoDB, connection issues)
+    command:
+      - --log-error-verbosity=3
     ports:
       - "3306:3306"
     environment:
@@ -87,8 +91,8 @@ services:
       - '--collector.filesystem.ignored-mount-points=^/(sys|proc|dev|host|run|mnt/wsl|mnt/docker-desktop|mnt/docker-desktop-bind-mounts|mnt/containers).*'
       - '--collector.filesystem.ignored-fs-types=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|efivarfs|fusectl|fuse\.lxcfs|hugetlbfs|mqueue|nsfs|overlay|proc|pstore|rpc_pipefs|securityfs|selinuxfs|sysfs|tmpfs|tracefs|9p)$'
   
-  nginx-exporter:
-    container_name: nginx_container
+  nginx-prometheus-exporter:
+    container_name: nginx_prometheus_exporter
     image: nginx/nginx-prometheus-exporter:latest
     ports:
       - "9113:9113"
