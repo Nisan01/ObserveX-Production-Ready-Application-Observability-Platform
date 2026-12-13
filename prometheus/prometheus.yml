@@ -25,3 +25,10 @@ scrape_configs:
       - targets: ['mysqld-exporter:9104']
      
  
+  - job_name: 'loki'
+    static_configs:
+      - targets: ['loki:3100']
+
+  - job_name: 'grafana'
+    static_configs:
+      - targets: ['grafana:3000']

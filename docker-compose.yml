@@ -71,8 +71,15 @@ services:
      - "9090:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
     depends_on:
       - node-exporter
+
+    restart: unless-stopped
   
   node-exporter:
     container_name: node_exporter
@@ -90,7 +97,9 @@ services:
       # Ignore virtual and WSL Docker mount points that cause duplicate metrics
       - '--collector.filesystem.ignored-mount-points=^/(sys|proc|dev|host|run|mnt/wsl|mnt/docker-desktop|mnt/docker-desktop-bind-mounts|mnt/containers).*'
       - '--collector.filesystem.ignored-fs-types=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|efivarfs|fusectl|fuse\.lxcfs|hugetlbfs|mqueue|nsfs|overlay|proc|pstore|rpc_pipefs|securityfs|selinuxfs|sysfs|tmpfs|tracefs|9p)$'
-  
+    restart: unless-stopped
+
+
   nginx-prometheus-exporter:
     container_name: nginx_prometheus_exporter
     image: nginx/nginx-prometheus-exporter:latest
@@ -98,7 +107,7 @@ services:
       - "9113:9113"
     command:
     - --nginx.scrape-uri=http://frontend/nginx_status
-    
+    restart: unless-stopped
   loki:
     container_name: loki
     image: grafana/loki:main-ee18fc2
@@ -139,6 +148,8 @@ services:
       depends_on:
         - prometheus
         - loki
+      
+      restart: unless-stopped
 
   loadtest:
     container_name: observex-loadtest
@@ -158,6 +169,7 @@ volumes:
   mysql_data:
   loki_data:
   grafana_data:
+  prometheus_data:
 
 
 
