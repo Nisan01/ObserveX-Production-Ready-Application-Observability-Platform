@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import client from 'prom-client';
 import { config } from './config.js';
 import { initDb, query } from './db.js';
 
@@ -7,9 +8,41 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// ── Prometheus Default Metrics & Custom Collectors ───────────
+
+client.collectDefaultMetrics();
+
+// ── HTTP Request Duration Histogram (for p95 / p99 Latency) ───
+const httpRequestDurationMicroseconds = new client.Histogram({
+  name: 'http_request_duration_seconds',
+  help: 'Duration of HTTP requests in seconds',
+  labelNames: ['method', 'route', 'code'],
+  buckets: [0.1, 0.3, 0.5, 0.7, 1, 3, 5, 10] 
+});
+
+
+app.use((req, res, next) => {
+  const startTimer = httpRequestDurationMicroseconds.startTimer();
+  res.on('finish', () => {
+    startTimer({
+      method: req.method,
+      route: req.route ? req.route.path : req.path,
+      code: res.statusCode
+    });
+  });
+  next();
+});
+
+// ── Error counter metric ────────────────────────────────────
+const errorCounter = new client.Counter({
+  name: 'app_errors_total',
+  help: 'total app errors',
+});
+
 // ── Error simulation middleware ──────────────────────────────
 app.use((req, res, next) => {
   if (Math.random() < config.errorRate) {
+    errorCounter.inc();
     return res.status(500).json({
       error: 'Internal Server Error',
       message: 'Simulated random failure',
@@ -18,89 +51,13 @@ app.use((req, res, next) => {
   next();
 });
 
-// ── Routes ──────────────────────────────────────────────────
+// ── Routes (Keep your existing /api/health, /api/orders, /api/stats as they are) ──
 
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+// Expose Prometheus metrics endpoint
+app.get('/api/metrics', async (req, res) => {
+  res.set('Content-Type', client.register.contentType);
+  res.end(await client.register.metrics());
 });
-
-app.get('/api/orders', async (req, res) => {
-  try {
-    const orders = await query(
-      `SELECT o.id, o.bike_name, o.quantity, o.price, o.status, o.message, o.created_at,
-              u.name AS user_name, u.email AS user_email
-       FROM orders o
-       LEFT JOIN users u ON o.user_id = u.id
-       ORDER BY o.created_at DESC`
-    );
-    res.json({ orders });
-  } catch (err) {
-    console.error('[DB Error]', err.message);
-    res.status(500).json({ error: 'Database error', message: err.message });
-  }
-});
-
-app.post('/api/orders', async (req, res) => {
-  try {
-    const { bike_name, quantity, price, user_name, user_email, message } = req.body;
-
-    if (!bike_name || !price) {
-      return res.status(400).json({ error: 'bike_name and price are required' });
-    }
-
-    let userId = null;
-    if (user_email) {
-      const existing = await query('SELECT id FROM users WHERE email = ?', [user_email]);
-      if (existing.length > 0) {
-        userId = existing[0].id;
-      } else {
-        const result = await query(
-          'INSERT INTO users (name, email) VALUES (?, ?)',
-          [user_name || 'Anonymous', user_email]
-        );
-        userId = result.insertId;
-      }
-    }
-
-    const status = Math.random() < 0.8 ? 'completed' : 'failed';
-    const result = await query(
-      'INSERT INTO orders (user_id, bike_name, quantity, price, status, message) VALUES (?, ?, ?, ?, ?, ?)',
-      [userId, bike_name, quantity || 1, price, status, message || null]
-    );
-
-    res.status(201).json({
-      id: result.insertId,
-      bike_name,
-      quantity: quantity || 1,
-      price,
-      status,
-      message: message || null,
-    });
-  } catch (err) {
-    console.error('[DB Error]', err.message);
-    res.status(500).json({ error: 'Database error', message: err.message });
-  }
-});
-
-app.get('/api/stats', async (req, res) => {
-  try {
-    const [total] = await query('SELECT COUNT(*) AS count FROM orders');
-    const [completed] = await query("SELECT COUNT(*) AS count FROM orders WHERE status = 'completed'");
-    const [failed] = await query("SELECT COUNT(*) AS count FROM orders WHERE status = 'failed'");
-
-    res.json({
-      total: total.count,
-      completed: completed.count,
-      failed: failed.count,
-      success_rate: total.count > 0 ? ((completed.count / total.count) * 100).toFixed(1) : 0,
-    });
-  } catch (err) {
-    console.error('[DB Error]', err.message);
-    res.status(500).json({ error: 'Database error', message: err.message });
-  }
-});
-
-// ── Start ───────────────────────────────────────────────────
 
 const PORT = config.port;
 
