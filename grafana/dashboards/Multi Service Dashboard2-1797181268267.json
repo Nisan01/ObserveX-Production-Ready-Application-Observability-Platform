@@ -5,7 +5,6 @@
     "name": "adhmvwsq",
     "namespace": "default",
     "uid": "036ca3a0-e305-4d30-8524-4f5b487c361b",
-    "resourceVersion": "1797173645689992",
     "generation": 80,
     "creationTimestamp": "2026-12-13T07:25:34Z",
     "labels": {
@@ -2433,7 +2432,7 @@
       "hideTimepicker": false,
       "fiscalYearStartMonth": 0
     },
-    "title": "Multi Service Dashboard2",
+    "title": "ObserveX \u2013 Full-Stack Observability",
     "variables": [],
     "preferences": {
       "layout": {
