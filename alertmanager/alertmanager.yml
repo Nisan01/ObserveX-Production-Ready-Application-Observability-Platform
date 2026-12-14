@@ -1,0 +1,48 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: "slack-notifications"
+  group_by: ["alertname", "severity"]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 30m
+
+  routes:
+    - matchers:
+        - severity="warning"
+      receiver: "slack-dev"
+      continue: false
+
+    - matchers:
+        - severity="critical"
+      receiver: "slack-oncall"
+      continue: false
+
+receivers:
+  # Add this default one
+  - name: "slack-notifications"
+    slack_configs:
+      - channel: "#server-monitoring-alerts"
+        send_resolved: true
+        username: "PrometheusBot"
+        icon_emoji: ":rotating_light:"
+        api_url_file: /run/secrets/slack_notification_api
+
+  - name: "slack-dev"
+    slack_configs:
+      - channel: "#dev-team-alerts"
+        send_resolved: true
+        username: "PrometheusBot"
+        title: "{{ .CommonLabels.alertname }} ({{ .CommonLabels.severity }})"
+        text: "{{ .CommonAnnotations.description }}"
+        api_url_file: /run/secrets/slack_dev_notification_api
+
+  - name: "slack-oncall"
+    slack_configs:
+      - channel: "#oncall-team-alerts"
+        send_resolved: true
+        username: "PrometheusBot"
+        title: "{{ .CommonLabels.alertname }} ({{ .CommonLabels.severity }})"
+        text: "{{ .CommonAnnotations.description }}"
+        api_url_file: /run/secrets/slack_oncall_notification_api

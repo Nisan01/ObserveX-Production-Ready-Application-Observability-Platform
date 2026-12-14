@@ -9,6 +9,7 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+    
 
   backend:
     container_name: observex-backend
@@ -71,6 +72,7 @@ services:
      - "9090:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml
       - prometheus_data:/prometheus
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -132,6 +134,21 @@ services:
         - loki
       restart: unless-stopped
   
+  alertmanager:
+      container_name: alertmanager
+      image: prom/alertmanager:latest
+      ports:
+        - "9093:9093"
+      volumes:
+        - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+      secrets:
+        - slack_notification_api
+        - slack_dev_notification_api
+        - slack_oncall_notification_api
+      
+      restart: unless-stopped
+      
+  
   grafana:
       container_name: grafana
       image: grafana/grafana:latest
@@ -180,3 +197,11 @@ networks:
     ipam:
       config:
         - subnet: 172.16.0.0/24
+
+secrets:
+  slack_notification_api:
+    environment: SLACK_NOTIFICATION_API
+  slack_dev_notification_api:
+    environment: SLACK_DEV_NOTIFICATION_API
+  slack_oncall_notification_api:
+    environment: SLACK_ONCALL_NOTIFICATION_API

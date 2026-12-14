@@ -1,0 +1,62 @@
+groups:
+  - name: observex
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          description: "{{ $labels.job }} ({{ $labels.instance }}) is down"
+
+      - alert: MySQLDown
+        expr: mysql_up == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          description: "MySQL is not responding"
+
+      - alert: High5xxErrorRate
+        expr: |
+          100 * sum(rate(http_request_duration_seconds_count{job="backend",code=~"5..",route!="/api/metrics"}[5m]))
+              / sum(rate(http_request_duration_seconds_count{job="backend",route!="/api/metrics"}[5m])) > 5
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          description: "5xx error rate is {{ $value | printf \"%.1f\" }}% (threshold 5%)"
+
+      - alert: Elevated5xxErrorRate
+        expr: |
+          100 * sum(rate(http_request_duration_seconds_count{job="backend",code=~"5..",route!="/api/metrics"}[5m]))
+              / sum(rate(http_request_duration_seconds_count{job="backend",route!="/api/metrics"}[5m])) > 1
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          description: "5xx error rate is {{ $value | printf \"%.1f\" }}% (threshold 1%)"
+
+      - alert: SlowResponses
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="backend",route!="/api/metrics"}[5m]))) > 1
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          description: "p95 latency is {{ $value | printf \"%.2f\" }}s"
+
+      - alert: HighCPU
+        expr: 100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          description: "CPU usage is {{ $value | printf \"%.0f\" }}%"
+
+      - alert: HighMemory
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          description: "Memory usage is {{ $value | printf \"%.0f\" }}%"
+
+      - alert: MySQLConnectionsHigh
+        expr: 100 * mysql_global_status_threads_connected / mysql_global_variables_max_connections > 80
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          description: "MySQL connections at {{ $value | printf \"%.0f\" }}% of max"
