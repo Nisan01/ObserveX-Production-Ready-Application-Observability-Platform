@@ -4,7 +4,7 @@
 
 ### A full-stack observability platform for a real web application
 
-**Metrics · Logs · Dashboards · Alerts — one `docker compose up` away**
+**Metrics · Logs · Dashboards · Alerts, one `docker compose up` away**
 
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![Prometheus](https://img.shields.io/badge/Prometheus-metrics-E6522C?logo=prometheus&logoColor=white)
@@ -20,7 +20,7 @@
 
 ## 📖 What is this project?
 
-ObserveX is a small **bike-store web application** (React frontend, Node.js API, MySQL database) wrapped in a complete **monitoring and observability stack**. It exists to show — and let you practise — what a DevOps / SRE engineer does when a website misbehaves at 2 a.m.:
+ObserveX is a small **bike-store web application** (React frontend, Node.js API, MySQL database) wrapped in a complete **monitoring and observability stack**. It exists to show (and let you practise) what a DevOps / SRE engineer does when a website misbehaves at 2 a.m.:
 
 | Question you must answer fast | Tool in this repo |
 |---|---|
@@ -32,7 +32,7 @@ ObserveX is a small **bike-store web application** (React frontend, Node.js API,
 | *Can I reproduce it?* | `chaos.js` incident simulator |
 
 > [!IMPORTANT]
-> **Is it "production-ready"?** It uses production-style *patterns* — health checks, restart policies, persistent volumes, provisioned dashboards-as-code, alert rules with severities, secrets kept out of Git — but it is a **single-host reference and learning platform**, not a hardened production deployment. Read [Production hardening checklist](#-production-hardening-checklist) before putting real users on it.
+> **Is it "production-ready"?** It uses production-style *patterns* (health checks, restart policies, persistent volumes, provisioned dashboards-as-code, alert rules with severities, secrets kept out of Git), but it is a **single-host reference and learning platform**, not a hardened production deployment. Read [Production hardening checklist](#-production-hardening-checklist) before putting real users on it.
 
 ---
 
@@ -191,9 +191,9 @@ User → Nginx (serves React) → /api/* proxied to backend:3001 → MySQL
 | Prometheus | `prometheus` | 9090 | Metrics storage + alert rules |
 | Alertmanager | `alertmanager` | 9093 | Alert routing to Slack |
 | Loki | `loki` | 3100 | Log storage |
-| Alloy | `alloy` | — | Log collector (reads Docker socket) |
+| Alloy | `alloy` | n/a | Log collector (reads Docker socket) |
 | Grafana | `grafana` | 3000 | Dashboards |
-| Load test | `observex-loadtest` | — | Optional, profile `loadtest` |
+| Load test | `observex-loadtest` | n/a | Optional, profile `loadtest` |
 
 ```mermaid
 flowchart LR
@@ -224,7 +224,7 @@ git clone <your-repo-url> observex && cd observex
 # 2. Create your secrets file from the template (see "Alerting" for Slack webhooks)
 cp .env.example .env
 #    edit .env and paste your three Slack webhook URLs
-#    (no Slack? leave the placeholders — everything starts, Slack delivery just fails)
+#    (no Slack? leave the placeholders; everything starts, only Slack delivery fails)
 
 # 3. Build and start everything
 docker compose up -d --build
@@ -285,7 +285,7 @@ docker kill -s HUP prometheus
 
 ## 🛍 The application
 
-### Frontend — `app/frontend`
+### Frontend (`app/frontend`)
 
 A bike-store UI built with **React, Vite, Tailwind CSS, Framer Motion and Lucide icons**. It lists bikes, has a cart drawer and places orders. **Nginx** serves the compiled files and:
 
@@ -297,7 +297,7 @@ cd app/frontend && npm install && npm run dev     # local development
 npm run build                                      # production build
 ```
 
-### Backend — `app/backend`
+### Backend (`app/backend`)
 
 An **Express** API with a **mysql2** connection pool (limit **10** connections) and **prom-client** metrics.
 
@@ -305,7 +305,7 @@ An **Express** API with a **mysql2** connection pool (limit **10** connections) 
 |---|---|---|
 | `/api/health` | GET | Checks the database (`SELECT 1`) |
 | `/api/stats` | GET | Total orders, revenue, users |
-| `/api/orders` | GET | Lists **all** orders (no pagination — see hardening) |
+| `/api/orders` | GET | Lists **all** orders (no pagination, see hardening) |
 | `/api/orders` | POST | Places an order (validates the payload → `400` if invalid) |
 | `/api/orders/random` | POST | Random outcome generator for test traffic |
 | `/api/metrics` | GET | Prometheus metrics |
@@ -322,7 +322,7 @@ An **Express** API with a **mysql2** connection pool (limit **10** connections) 
 
 To give the dashboard something to show, a middleware fails a share of API requests before they reach any handler: about **60 % become `500 Internal Server Error`** and **40 % become `404 Not Found`**. `/api/metrics` and `/api/health` are exempt so monitoring itself keeps working.
 
-With the default `ERROR_RATE=0.72`, roughly **72 % of requests fail** (≈ 43 % are 5xx) — great for demos, useless as a realistic baseline. For practice drills set:
+With the default `ERROR_RATE=0.72`, roughly **72 % of requests fail** (≈ 43 % are 5xx). That is great for demos but useless as a realistic baseline. For practice drills set:
 
 ```yaml
 # docker-compose.yml → backend → environment
@@ -337,7 +337,7 @@ docker compose up -d backend
 
 ## 📈 Prometheus & custom metrics
 
-Config: `prometheus/prometheus.yml` — scrape interval **15 s**, 15-day retention, history stored in the `prometheus_data` volume (it survives container re-creation).
+Config: `prometheus/prometheus.yml`. Scrape interval **15 s**, 15-day retention, history stored in the `prometheus_data` volume (it survives container re-creation).
 
 | Job | Target | What it provides |
 |---|---|---|
@@ -356,8 +356,8 @@ It also loads `alert_rules.yml` and sends fired alerts to `alertmanager:9093`.
 | Metric | Type | Labels | Meaning |
 |---|---|---|---|
 | `http_request_duration_seconds` | Histogram | `method`, `route`, `code` | Request latency + request count by status code. Buckets: `0.1 0.3 0.5 0.7 1 3 5 10` s |
-| `app_errors_total` | Counter | — | Failures counted by the app (simulated errors and real DB errors) |
-| `nodejs_*`, `process_*` | various | — | Default Node.js runtime metrics (event-loop lag, heap, GC, CPU) |
+| `app_errors_total` | Counter | n/a | Failures counted by the app (simulated errors and real DB errors) |
+| `nodejs_*`, `process_*` | various | n/a | Default Node.js runtime metrics (event-loop lag, heap, GC, CPU) |
 
 ### Useful PromQL
 
@@ -416,7 +416,7 @@ Alloy reads the Docker socket, so **any new container's logs are collected autom
 
 Keep Loki labels **low-cardinality** (a few possible values). Never use user IDs, request IDs or timestamps as labels.
 
-**MySQL logging.** MySQL's error log (startup, shutdown, warnings, errors, InnoDB, connection problems) is what ships to Loki; `--log-error-verbosity=3` includes warnings and notes. It does **not** log every SQL statement — the general query log is extremely noisy and is not used here.
+**MySQL logging.** MySQL's error log (startup, shutdown, warnings, errors, InnoDB, connection problems) is what ships to Loki; `--log-error-verbosity=3` includes warnings and notes. It does **not** log every SQL statement. The general query log is extremely noisy and is not used here.
 
 ### LogQL cheat sheet
 
@@ -458,10 +458,10 @@ flowchart LR
 
 Rules that avoid trouble:
 
-1. **Always overwrite the same file name** — Git then keeps a clean history for it.
+1. **Always overwrite the same file name**: Git then keeps a clean history for it.
 2. **Keep only one JSON file per dashboard.** Two files with the same `uid` conflict.
 3. **Keep the `uid` in the file unchanged** (`metadata.name` = `adhmvwsq`). A different `uid` creates a second dashboard.
-4. **Don't use "Save as"/"Save" in the UI** for this dashboard — that creates a separate, unprovisioned copy that blocks the file (`A dashboard with the same uid already exists`).
+4. **Don't use "Save as"/"Save" in the UI** for this dashboard: that creates a separate, unprovisioned copy that blocks the file (`A dashboard with the same uid already exists`).
 5. Exports contain noisy fields (`resourceVersion`, `generation`, timestamps); ignore them in diffs.
 
 ---
@@ -488,20 +488,20 @@ Layout (top to bottom):
 | **Errors per second** | Raw speed of failure | Almost nothing alone |
 | **Error rate (%)** | Failed requests ÷ all requests | **The number to alert on** |
 
-*100 errors/s out of 100 000 req/s is 0.1 % — fine. 100 errors/s out of 139 req/s is 72 % — an outage.* Always read errors **as a percentage**.
+*100 errors/s out of 100 000 req/s is 0.1 %: fine. 100 errors/s out of 139 req/s is 72 %: an outage.* Always read errors **as a percentage**.
 
 | 5xx error rate | Meaning |
 |---|---|
 | < 1 % | Normal |
-| 1 – 5 % | Investigate (warning) |
+| 1 to 5 % | Investigate (warning) |
 | > 5 % for 5 min | Incident (critical) |
 
-**5xx** = the server failed (our fault). **4xx** = the request was refused or not found (mostly the client — bots, bad input — *except* a 404 on a route that should exist, which is our bug). A failed request is one that did **not** return what the user wanted; 5xx is the failure *we* are accountable for.
+**5xx** = the server failed (our fault). **4xx** = the request was refused or not found (mostly the client: bots, bad input; the exception is a 404 on a route that should exist, which is our bug). A failed request is one that did **not** return what the user wanted; 5xx is the failure *we* are accountable for.
 
 > [!NOTE]
-> A 5xx means one request failed while the app kept running. A *crash* means the service stops answering at all — you will see **DOWN** in the Service Status row and `502` from Nginx.
+> A 5xx means one request failed while the app kept running. A *crash* means the service stops answering at all: you will see **DOWN** in the Service Status row and `502` from Nginx.
 
-### Request rate — what is "normal"?
+### Request rate: what is "normal"?
 
 There is no universal number; it depends on your site (5 req/min for an internal tool, thousands per second for a big shop). **Normal is whatever *your* system does on an ordinary day**, so build a baseline over a few days and watch for *change* (compare with the same time yesterday). A sudden **drop to zero** is often worse than a spike.
 
@@ -509,7 +509,7 @@ There is no universal number; it depends on your site (5 req/min for an internal
 
 ### Latency, p95 and p99
 
-Latency is how long the **server takes to answer** — the same idea as *ping* in a game: high is bad. The metric is in **seconds** (`0.1` = 100 ms).
+Latency is how long the **server takes to answer**. It is the same idea as *ping* in a game: high is bad. The metric is in **seconds** (`0.1` = 100 ms).
 
 Line 100 requests up from fastest to slowest:
 
@@ -526,16 +526,16 @@ Why not the average? One 10-second request barely moves the average, but that us
 | Only p99 rises | A **few** requests are slow → one route or query |
 | Both low and flat | Healthy |
 
-Rough guide for an API: **< 300 ms good · 300 ms – 1 s watch · > 1 s users notice.**
+Rough guide for an API: **< 300 ms good · 300 ms to 1 s watch · > 1 s users notice.**
 
-**Why p95/p99 can look flat (e.g. exactly 0.095 and 0.099):** the histogram's smallest bucket is "0 – 0.1 s". If every request is faster than that, Prometheus can't tell 5 ms from 90 ms and just interpolates inside the bucket (0.95 × 0.1 and 0.99 × 0.1). Read it as "everything is under 100 ms". For finer detail add smaller buckets (`0.005, 0.01, 0.025, 0.05`) in `server.js`.
+**Why p95/p99 can look flat (e.g. exactly 0.095 and 0.099):** the histogram's smallest bucket is "0 to 0.1 s". If every request is faster than that, Prometheus can't tell 5 ms from 90 ms and just interpolates inside the bucket (0.95 × 0.1 and 0.99 × 0.1). Read it as "everything is under 100 ms". For finer detail add smaller buckets (`0.005, 0.01, 0.025, 0.05`) in `server.js`.
 
 ### Database panels
 
 - **Active connections** flat at ~12 = the backend's **pool of 10** + exporter and system connections. It is capped by the pool, not by MySQL.
-- **Connection saturation** = connections ÷ `max_connections` (151). 12/151 ≈ 8 % is healthy; worry above ~70–80 %.
+- **Connection saturation** = connections ÷ `max_connections` (151). 12/151 ≈ 8 % is healthy; worry above ~70 to 80 %.
 - **Slow queries** stays 0 because MySQL's `long_query_time` is **10 s** by default; lower it (`--long-query-time=0.5`) to see more.
-- **Blank gaps** in any graph mean *monitoring* was down (PC asleep, Prometheus stopped) — not that the thing was idle.
+- **Blank gaps** in any graph mean *monitoring* was down (PC asleep, Prometheus stopped), not that the thing was idle.
 
 ---
 
@@ -565,7 +565,7 @@ flowchart LR
 | `HighMemory` | memory **> 90 %** | 10 m | warning |
 | `MySQLConnectionsHigh` | connections **> 80 %** of max | 5 m | warning |
 
-- `for:` means the condition must hold continuously for that long — short blips never page anyone. **A test that is shorter than `for:` will not fire anything.**
+- `for:` means the condition must hold continuously for that long: short blips never page anyone. **A test that is shorter than `for:` will not fire anything.**
 - Warning and critical are **separate rules**. At 10 % both are true, so **both fire** and both channels get a message. (To silence the warning while the critical is active, add an Alertmanager `inhibit_rules` entry with a shared label.)
 
 ### Alertmanager (`alertmanager/alertmanager.yml`)
@@ -580,7 +580,7 @@ flowchart LR
 | `routes` + `continue: false` | Alerts are matched **top to bottom**; after the first matching route, stop checking further routes **for that alert** |
 | `send_resolved: true` | Also post a message when the problem is fixed |
 
-Receivers can be anything Alertmanager supports — Slack, email, PagerDuty, Opsgenie, Teams, Telegram, Discord, AWS SNS, or a generic **webhook** (the way to reach services with no built-in support, e.g. Viber/WhatsApp, via a small bridge).
+Receivers can be anything Alertmanager supports: Slack, email, PagerDuty, Opsgenie, Teams, Telegram, Discord, AWS SNS, or a generic **webhook** (the way to reach services with no built-in support, e.g. Viber/WhatsApp, via a small bridge).
 
 ### 🔐 Slack secrets (never commit them)
 
@@ -599,7 +599,7 @@ SLACK_ONCALL_NOTIFICATION_API=https://hooks.slack.com/services/XXX/YYY/ZZZ
 ```
 
 > [!IMPORTANT]
-> - A Slack webhook is **bound to one channel**, chosen when it is created. The `channel:` lines in `alertmanager.yml` are ignored — whichever channel the webhook was made for is where the message appears. Make sure you are a member of each channel.
+> - A Slack webhook is **bound to one channel**, chosen when it is created. The `channel:` lines in `alertmanager.yml` are ignored: whichever channel the webhook was made for is where the message appears. Make sure you are a member of each channel.
 > - If a webhook ever leaks (commit, screenshot, chat), **revoke it in Slack and create a new one**. Deleting it from the file does not remove it from Git history.
 
 ### Test the alerts
@@ -624,7 +624,7 @@ Two scripts live in `app/backend/src/`:
 | Script | What it does |
 |---|---|
 | `loadtest.js` | 100 sequential order requests (Compose profile: `docker compose --profile loadtest up --build`) |
-| **`chaos.js`** | **Incident simulator** — practise reading the dashboard under realistic problems |
+| **`chaos.js`** | **Incident simulator**: practise reading the dashboard under realistic problems |
 
 ```bash
 node app/backend/src/chaos.js <scenario> [--url http://localhost:5173] [--duration 120] [--concurrency 30]
@@ -635,11 +635,11 @@ node app/backend/src/chaos.js <scenario> [--url http://localhost:5173] [--durati
 | Scenario | What it does | What you should see |
 |---|---|---|
 | `spike` | Ramp to 60 users, hold, drop | Request rate ↑, p95 ↑, Nginx connections ↑ |
-| `db-pressure` | Seeds ~3 000 orders, then hammers `GET /api/orders` | DB connections cap at the pool size (10), latency ↑ — the **app pool** is the bottleneck, not MySQL |
+| `db-pressure` | Seeds ~3 000 orders, then hammers `GET /api/orders` | DB connections cap at the pool size (10), latency ↑; the **app pool** is the bottleneck, not MySQL |
 | `flood-404` | Bots probing non-existent paths | Wall of 404s in the access logs |
 | `bad-payloads` | Invalid orders | Burst of `400`s |
 | `soak` | Steady load for a long time (default 5 min) | Slow leaks: heap, event-loop lag; **long enough to fire alerts** |
-| `drill` | Light steady load — *you* break something | Outage practice |
+| `drill` | Light steady load while *you* break something | Outage practice |
 | `gameday` | Runs spike → flood → bad payloads → db-pressure | Several incidents on one dashboard |
 
 **Outage drills** (run `drill` in one terminal, break things in another):
@@ -659,7 +659,7 @@ docker start observex-backend
 
 ## 🛠 Issues we hit and how we fixed them
 
-Real problems from building this — worth reading before you hit them yourself.
+Real problems from building this. Worth reading before you hit them yourself.
 
 | # | Symptom | Cause | Fix |
 |---|---|---|---|
@@ -668,7 +668,7 @@ Real problems from building this — worth reading before you hit them yourself.
 | 3 | Loki: `failed to flush … mkdir /fake: permission denied` (thousands of times) | The dev-build image `grafana/loki:main-ee18fc2` ignores `chunks_directory` and tries to write to `/`; data lived only in memory/WAL | Set `storage_config.object_store.filesystem.dir: /loki/chunks`. **Pin Loki to a stable release** |
 | 4 | Nginx / API-error / latency panels show *No data* | Queries used `job="nginx"`, `job="api"`, and a metric that doesn't exist | Use the real job `nginx_exporter`, job `backend` and `http_request_duration_seconds` |
 | 5 | Nginx 200 lines show blue `UNK`; green impossible | Grafana's log-level colours are fixed (info = blue); access logs had no level | Derive `level` from the status code in Alloy; use a Table panel for green |
-| 6 | Deleted dashboard row keeps coming back | Dashboard is **provisioned** — the JSON file wins on reload | Change the file (export → overwrite → restart), not the UI |
+| 6 | Deleted dashboard row keeps coming back | Dashboard is **provisioned**: the JSON file wins on reload | Change the file (export → overwrite → restart), not the UI |
 | 7 | Two dashboards with the same title; can't delete one | Two provisioned dashboards from the same file under different `uid`s; Grafana refuses to delete provisioned dashboards | Park the file, restart, then restore it with the original `uid` |
 | 8 | New file ignored: `A dashboard with the same uid already exists` | A UI-saved copy owns that `uid` | Delete the UI copy, keep the file's `uid`, restart Grafana |
 | 9 | Metric history vanished after recreating containers | Prometheus had no volume | Added `prometheus_data:/prometheus` + 15-day retention |
@@ -679,23 +679,23 @@ Real problems from building this — worth reading before you hit them yourself.
 | 14 | "4 requests/min" with no users | Prometheus scraping `/api/metrics` | Filter `route!="/api/metrics"` |
 | 15 | Error graphs show ~43 % / 72 % | The deliberate `ERROR_RATE=0.72` simulation | Lower `ERROR_RATE` for realistic drills |
 | 16 | p95 and p99 flat at 0.095 / 0.099 | All requests fall in the first latency bucket | Add finer buckets (optional) |
-| 17 | DB connections flat at 12 under load | Backend pool is capped at 10 | Expected — the pool queues requests; latency, not connections, rises |
+| 17 | DB connections flat at 12 under load | Backend pool is capped at 10 | Expected: the pool queues requests; latency, not connections, rises |
 | 18 | Grafana log timestamps look hours off | Grafana shows browser time, containers log UTC | Compare using the same timezone |
 
 ---
 
 ## 🧭 Recommended observability review order
 
-When you open the dashboard — for a routine check or an incident — go **top to bottom, broad to narrow**:
+When you open the dashboard, for a routine check or an incident, go **top to bottom, broad to narrow**:
 
-1. **Service Status** — anything DOWN? (If Prometheus itself is down you'll see nothing: check `docker compose ps`.)
-2. **Error rate (%)** — is the 5xx rate above 1 % / 5 %? Compare 5xx vs 4xx.
-3. **Request rate** — spike, drop, or normal vs. yesterday?
-4. **p95 / p99 latency** — everyone slow, or only a few?
-5. **System Health** — CPU, memory, disk saturated?
-6. **Database Performance** — connections, saturation, slow queries; is MySQL up?
-7. **Logs** — Error Logs, backend errors, MySQL warnings: find the actual cause.
-8. **What changed?** — recent deploy, restart, config change, traffic source.
+1. **Service Status**: anything DOWN? (If Prometheus itself is down you'll see nothing: check `docker compose ps`.)
+2. **Error rate (%)**: is the 5xx rate above 1 % / 5 %? Compare 5xx vs 4xx.
+3. **Request rate**: spike, drop, or normal vs. yesterday?
+4. **p95 / p99 latency**: everyone slow, or only a few?
+5. **System Health**: CPU, memory, disk saturated?
+6. **Database Performance**: connections, saturation, slow queries; is MySQL up?
+7. **Logs**: Error Logs, backend errors, MySQL warnings: find the actual cause.
+8. **What changed?**: recent deploy, restart, config change, traffic source.
 
 ---
 
@@ -730,7 +730,7 @@ df -h                                               # disk space on the host
 
 ### How to be a smart DevOps engineer
 
-- **Capture before you fix.** Save logs and a dashboard screenshot *before* restarting — a restart erases the evidence.
+- **Capture before you fix.** Save logs and a dashboard screenshot *before* restarting: a restart erases the evidence.
 - **Look at percentages, not counts.** Rates and ratios beat raw numbers.
 - **Check what changed first.** Most incidents follow a deploy, config change or traffic shift.
 - **Triage by impact:** are users affected? how many? is it getting worse? Fix the biggest impact first; roll back if unsure.
@@ -739,7 +739,7 @@ df -h                                               # disk space on the host
 - **Put the runbook in the alert.** Add `runbook` and dashboard links to alert annotations so the person at 2 a.m. doesn't have to remember.
 - **Know your baseline.** "Normal" is your own history; compare to the same hour yesterday.
 - **Practise.** Run `chaos.js gameday` and the outage drills when it isn't 2 a.m.
-- **Test your monitoring.** Blank graph gaps and a dead Alertmanager are incidents too — alert on `up`.
+- **Test your monitoring.** Blank graph gaps and a dead Alertmanager are incidents too: alert on `up`.
 - **Keep everything in Git** (dashboards, rules, configs) so changes are reviewable and reversible.
 - **Write it down.** After each incident, record timeline, cause, fix and the alert/dashboard you wish you'd had.
 - **Communicate early.** A short "investigating, impact X" message beats silence.
@@ -753,7 +753,7 @@ ObserveX is a reference stack. Before real production use:
 - [ ] Replace **all** default passwords (Grafana `admin/admin`, MySQL root) and move them to secrets
 - [ ] **Do not publish** database, exporter, Prometheus, Loki and Alertmanager ports to the host
 - [ ] Put Grafana and the app behind **TLS** and authentication (reverse proxy)
-- [ ] **Pin every image tag** — especially Loki (currently a dev build) — instead of `latest`
+- [ ] **Pin every image tag**, especially Loki (currently a dev build), instead of `latest`
 - [ ] Use a dedicated, least-privilege DB user for the backend (not `root`)
 - [ ] Remove the **simulated failures** (`ERROR_RATE`) from real traffic
 - [ ] Paginate `GET /api/orders` and add database indexes
@@ -794,7 +794,7 @@ Checklist for a clean start in a new environment: copy `.env.example` → `.env`
 | No logs in Loki | `docker compose logs alloy loki`; Alloy needs the Docker socket; Loki must be running |
 | Loki "failed to flush" errors | See issue #3 above |
 | No alert in Slack | `/alerts` state (Pending/Firing?), is the test longer than `for:`, `amtool check-config`, are you in the right Slack channel? |
-| Dashboard edit "reverted" | The JSON file is the source of truth — see the workflow above |
+| Dashboard edit "reverted" | The JSON file is the source of truth; see the workflow above |
 
 **YAML rules:** use spaces (never tabs), quote strings that look like numbers, and re-check indentation after every edit. **Compose rules:** use service names for networking, health checks for readiness, named volumes for data, and keep secrets out of committed files.
 
